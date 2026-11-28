@@ -4,6 +4,7 @@
 set -euo pipefail
 PROM="http://localhost:9090"; AM="http://localhost:9093"; APP="http://localhost:8000"
 OUT="${1:-site/report.json}"
+mkdir -p "$(dirname "$OUT")"
 now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 active() { curl -s "$AM/api/v2/alerts?active=true&silenced=false&inhibited=false" | jq -r --arg a "$1" '[.[] | select(.labels.alertname == $a)] | length'; }
 wait_for() {   # wait_for <description> <seconds> <command...>
