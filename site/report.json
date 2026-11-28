@@ -1,0 +1,41 @@
+{
+  "started": "2026-11-28T23:29:33Z",
+  "finished": "2026-11-28T23:31:40Z",
+  "targets_up_after_s": 8,
+  "drills": [
+    {
+      "name": "App stopped",
+      "alert": "AppDown",
+      "broke_at": "2026-11-28T23:29:41Z",
+      "fired_after_s": 18,
+      "cleared_after_fix_s": 2
+    },
+    {
+      "name": "Half of requests failing",
+      "alert": "HighErrorRate",
+      "broke_at": "2026-11-28T23:30:04Z",
+      "error_rate_pct": 48.8,
+      "fired_after_s": 40,
+      "cleared_after_fix_s": 56
+    }
+  ],
+  "healthcheck": "== DNS: does the name resolve to an IP address?\n  PASS   localhost -> ::1\n== Ports: is something listening?\n  PASS   port 8000 open\n  PASS   port 9090 open\n  PASS   port 9093 open\n  PASS   port 3000 open\n  PASS   port 9100 open\n== HTTP: does the app answer, and with which status code?\n  PASS   GET /health -> 200\n== Disk: how full is / ?\n  PASS   / is 39% used\n== Memory: how much is available?\n  PASS   92% memory available\n== Load: 1-minute load average vs CPU count\n  PASS   load 0.81 on 4 CPUs\n\nAll checks passed.",
+  "rules": [
+    {
+      "name": "HighCPU",
+      "state": "inactive"
+    },
+    {
+      "name": "DiskAlmostFull",
+      "state": "inactive"
+    },
+    {
+      "name": "AppDown",
+      "state": "inactive"
+    },
+    {
+      "name": "HighErrorRate",
+      "state": "inactive"
+    }
+  ]
+}
