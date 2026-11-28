@@ -6,6 +6,8 @@ Monitoring a small web app on Linux with **Prometheus, Grafana and Alertmanager*
 
 [![CI](https://github.com/Shreyashsalv2/server-monitoring-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Shreyashsalv2/server-monitoring-lab/actions/workflows/ci.yml)
 
+![Live drill report](docs/screenshot.png)
+
 ## What's inside
 | Piece | What it does |
 |---|---|
