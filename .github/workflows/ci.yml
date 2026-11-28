@@ -1,0 +1,59 @@
+name: CI
+on:
+  push:
+    branches-ignore: [ci-output]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  checks:
+    name: Lint, unit tests, config checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: App unit tests
+        run: |
+          pip install -r app/requirements.txt pytest
+          cd app && pytest -q
+      - name: ShellCheck the scripts
+        run: shellcheck -S warning scripts/*.sh
+      - name: Validate Prometheus config and alert rules (promtool)
+        run: |
+          docker run --rm -v "$PWD/prometheus:/etc/prometheus:ro" --entrypoint promtool prom/prometheus:v2.54.1 check config /etc/prometheus/prometheus.yml
+      - name: Validate Alertmanager config (amtool)
+        run: docker run --rm -v "$PWD/alertmanager:/cfg:ro" --entrypoint amtool prom/alertmanager:v0.27.0 check-config /cfg/alertmanager.yml
+
+  drill:
+    name: Start the stack and run the alert drill
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start app, Prometheus, Alertmanager, node-exporter, Grafana
+        run: docker compose up -d --build
+      - name: Grafana loaded the dashboard and data source
+        run: |
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health >/dev/null && break; sleep 2; done
+          curl -sf "http://localhost:3000/api/dashboards/uid/service-overview" | jq -e '.dashboard.panels | length == 7'
+      - name: Alert drill (break the app, check alerts fire and clear)
+        run: scripts/drill.sh site/report.json
+      - name: Logs if something failed
+        if: failure()
+        run: docker compose logs --tail=80
+      - name: Publish the drill report to the ci-output branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          cp site/report.json /tmp/report.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan ci-output
+          git rm -rfq .
+          cp /tmp/report.json report.json
+          git add report.json
+          git commit -q -m "Drill report for ${GITHUB_SHA}"
+          git push -q -f origin ci-output
